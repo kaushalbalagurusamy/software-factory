@@ -14,6 +14,18 @@ from factory.hooks.core import (
 DEFAULT_PROFILE = Path(".factory") / "profile.yaml"
 
 
+def _find_root(start: Path) -> Path:
+    """Nearest ancestor of ``start`` (itself included) holding the default profile, like git finds .git.
+
+    Without this, a session whose shell cd'd into a subfolder failed every hook and could not cd back.
+    Falls back to ``start`` so a missing profile still fails closed with the usual error.
+    """
+    for d in (start, *start.parents):
+        if (d / DEFAULT_PROFILE).is_file():
+            return d
+    return start
+
+
 def _load_config(cwd: str) -> HookConfig:
     root = Path(cwd) if cwd else Path.cwd()
     env = os.environ.get("FACTORY_PROFILE")
@@ -22,6 +34,7 @@ def _load_config(cwd: str) -> HookConfig:
         if not path.is_absolute():
             path = root / path
     else:
+        root = _find_root(root)
         path = root / DEFAULT_PROFILE
     try:
         profile = load_profile(path)

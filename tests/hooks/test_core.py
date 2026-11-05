@@ -333,6 +333,20 @@ def test_cli_deny_and_profile_default(project, monkeypatch, capsys):
     assert code == 2 and "blocked!" in err and out == "" and seen["root"] == project
 
 
+def test_cli_profile_found_from_subdirectory(project, monkeypatch, capsys):
+    # A session whose shell cd'd into a subfolder must still find the project's profile and root.
+    sub = project / "assets" / "models"
+    sub.mkdir(parents=True)
+    seen = {}
+    def d(p, c):
+        seen["root"] = c.project_root
+        return Decision("allow")
+    install(monkeypatch, "path_guard", d)
+    code, out, err = invoke("path_guard", pj("PreToolUse", cwd=str(sub), tool_name="Write"),
+                            monkeypatch, capsys)
+    assert code == 0 and seen["root"] == project, err
+
+
 def test_cli_factory_profile_wins(project, tmp_path_factory, monkeypatch, capsys):
     other = tmp_path_factory.mktemp("o") / "p.yaml"
     other.write_text(PROFILE_YAML.replace("demo", "other"))
