@@ -201,6 +201,18 @@ Create one todo per stage. Mark a stage complete only when its artifact exists o
    a ledger updated from memory is the drift it was built to catch. If the source text changed or
    gained lines, run a `minesweeper` delta sweep on that text before its rows enter the ledger.
 
+   **Then check the uninstall instructions for drift.** A slice can install things that outlive its
+   code: a package or lockfile entry, a Homebrew formula, a model download, a launchd agent, a hook,
+   a plugin, an MCP server, a cloud resource, an env var, a cache. Diff the slice's install surface
+   (lockfiles, requirements, Brewfile, install scripts, plists, settings files) against the last
+   commit and update the project's `UNINSTALL.md` (or the path the profile names) so every installed
+   item has: what it is, which feature pulled it in, how to remove it, and whether anything else may
+   share it. The uninstall path asks before each removal, with the same scope rules as the `hygiene`
+   ledger: list each item with its purpose, ask the person whether they still want it (a dependency
+   we installed may now serve their other work), and remove nothing without a yes. Machine-wide items
+   also get a `ledger.py add` entry. An install with no uninstall entry is drift, like an unserved
+   requirement: the slice is not done until it is listed.
+
 10. **Propagate the decision into the documents that derive from it** — invoke `doc-sync`. Stage 9
     compares the *implementation* against the requirements; it says nothing about the documents
     that describe the system in prose, and those go stale silently because nothing fails when they
