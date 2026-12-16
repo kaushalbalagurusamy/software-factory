@@ -180,8 +180,14 @@ Create one todo per stage. Mark a stage complete only when its artifact exists o
 7. **A separate agent runs the tests** — not the implementer, and not the author of the code. This
    is the cheapest guard against a green result that was arranged rather than earned.
 
-8. **Independent review for reward hacking** — dispatch `implementation-review`, or a fresh
-   adversarial reviewer told to be skeptical and not agreeable. It must specifically hunt the
+8. **Independent review for reward hacking** — the mechanistic review is run by GPT-6.3 Astra, a
+   different model family from the implementer: `~/.claude/skills/sf/astra-review.sh --base <branch>
+   [--hunt <open-findings file>]` (read-only Codex sandbox; prints the findings file). Claude does not
+   re-review; it **triages** each Astra finding against the code: confirmed findings amend the slice
+   and re-open the implementer/QA loop, rejected ones get a one-line reason in the review record. If
+   Codex is not signed in or the seat's limit is hit (exit 3, or an error in the `.log` beside the
+   findings), fall back to `implementation-review` and say so. Whichever runs, it is told to be
+   skeptical and not agreeable. It must specifically hunt the
    "third state": a pass earned for the wrong reason. Pay attention where the same author wrote
    both the code under test and the logic deciding whether a gate is met — that is a conflict of
    interest and the reviewer should be pointed at it explicitly. **Report what the review finds
@@ -285,7 +291,7 @@ with current versus planned behaviour is `docs/sf-flow.md`. All commands run as 
 | 5 Tests first | Eval author writes and freezes cases from the contracts | `sf slice lock DIR` freezes criteria by hash | CLI; later changes to criteria need an additive amendment or an explicit human or Codex approval marker |
 | 6 Implement blind | `scripts/implementer-worktree.sh NAME` (protected paths absent from the tree); implementer ticks `[x]` meaning implemented | `sf slice tick ... --role implementer` | worktree plus PreToolUse hooks `blindness_guard`, `path_guard`, `secrets_guard`, `bash_guard`; the `stop_gate` hook refuses a stop with skipped or weakened tests |
 | 7 Separate runner | QA supervisor runs the suites, writes behavioural feedback in criterion terms, never test source; bounded retries, measured escalation, repeat failures become regression proposals | `sf qa init|record|next|feedback|regression-propose|verify-pass|stats` ; `scripts/bounded-pytest.sh` | CLI; the feedback leak check rejects protected material; only QA can set `verified` (`sf slice verify --role qa`) |
-| 8 Review | Deterministic first: `sf slice done`, `sf contracts verify`, `sf structure diff`, dolls `check`; then evidence-backed review with `implementation-review`, the Ponytail review rubric and the minesweeper lenses; findings amend the slice (`sf slice amend --role reviewer`) and re-kick the implementer and QA | `sf slice done DIR` | CLI gate for the deterministic part; the judgement part is prose |
+| 8 Review | Deterministic first: `sf slice done`, `sf contracts verify`, `sf structure diff`, dolls `check`; then evidence-backed review by GPT-6.3 Astra (`astra-review.sh`; fallback `implementation-review`) with the minesweeper findings as its hunting list, triaged by Claude; findings amend the slice (`sf slice amend --role reviewer`) and re-kick the implementer and QA | `sf slice done DIR` | CLI gate for the deterministic part; the judgement part is prose |
 | 9 Drift | Re-derive from the verbatim source; update the ledger | `sf intake check`, `sf slice done` | CLI gate: refuses completion with an unverified task, a broken verification chain, a changed criterion, or an uncovered source line |
 | 10 Docs and dashboard | `doc-sync`; update the dashboard at every stage | `scripts/ops-stage-event.sh STAGE SLICE VERDICT`, `sf ops bundle` at commit time | CLI; historical artifacts are snapshotted per commit, runtime telemetry is 'as of now' and never part of a snapshot |
 | 11 Commit | Atomic commits, explicit paths | `sf ops bundle` | CLI |
